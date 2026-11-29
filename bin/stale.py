@@ -1,20 +1,34 @@
 #!/usr/bin/env python3
 """stale.py GLP [PAPERS] --- the reports whose audited artifact no longer exists at a GLP checkout.
+   stale.py --stub OLD NEW COMMIT --- write the alias page left at a moved report's old path.
 
 GLP is a checkout of EShapiro2/GLP (the commit to compare against, normally main); PAPERS, optional, a checkout of
 its branch `papers`, against which the reports under papers/ are checked (without it they are skipped).  A report
 sits at the GLP path of what it audits plus `.md` (CONTRIBUTING.md); a report whose path is gone has gone stale by a
-rename or a move in GLP, though what it says of the commit it records still stands.  For each, where the old file
-name is a contract's former name in GLP's calculus/NAMES.txt (its first or last column), the new name's file is
-looked for in the same directory and then anywhere in GLP, and printed as the likely new place.
+rename or a move in GLP, or audits a file that was supplied and never was in GLP, though what it says of the commit
+it records still stands.  Each line says which:
 
-One line a stale report:
-    programs/currencies/coins/GC.glp.md: gone at GLP <commit>; likely now programs/currencies/coins/Coins.glp
-A moved report leaves a stub at its old path, whose first line is "Moved: <new report path> ..." and which has no
-finding (CONTRIBUTING.md, "Keep reports at live paths"); a stub is no report, and is listed only if the report it
-names is missing:
-    programs/gsc/GSN.glp.md: stub to a missing report programs/gsc/Groups.glp.md
-The index and the public files (SKIP) are no reports.  Exit 1 if any report is stale or any stub broken.
+    programs/currencies/coins/GC.glp.md: renamed at GLP <commit>; now programs/currencies/coins/Coins.glp
+        calculus/NAMES.txt records the rename and the new file exists: a confirmed rename, the report is moved.
+    papers/X.pdf.md: absent at papers <commit>; no rename recorded
+        nothing records a rename: check by hand (the file may have been supplied, not published) before moving.
+
+A paper is a file, so a file under papers/ whose path minus `.md` has no extension (e.g.
+papers/Villagers-review-2026-11-28.md) audits no path of the branch papers: it is a supplement to a report, and is
+not listed.  (Elsewhere a report may audit a directory, e.g. cascade/Coins.md.)
+
+A moved report leaves at its old path an alias page (CONTRIBUTING.md, "Keep reports at live paths"): its first line
+is "Moved: <new report path> at GLP <commit>.", then one line a finding, holding that finding's old anchor and a
+link to the same finding at the new path, so an old link <old path>#<finding anchor> still lands on the finding.
+An alias has no finding heading, so it is no report.  Each alias must name a live report directly, and each of its
+anchors must be a finding of that report; otherwise it is listed:
+    programs/gsc/GSN.glp.md: alias to a missing report programs/gsc/Groups.glp.md
+    programs/gsc/A.glp.md: alias to an alias programs/gsc/B.glp.md (a chain); name the live report
+    programs/gsc/GSN.glp.md: alias anchor #finding-3---x is no finding of programs/gsc/Groups.glp.md
+`--stub OLD NEW COMMIT`, run after `git mv OLD NEW`, writes the alias at OLD from the findings of NEW, and points
+every alias that named OLD at NEW instead, so aliases never chain.
+
+The index and the public files (SKIP) are no reports.  Exit 1 if any report is stale or any alias broken.
 Standard library only.
 """
 import os, re, subprocess, sys
@@ -23,17 +37,64 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP = {'README.md', 'REPORT-TEMPLATE.md', 'CONTRIBUTING.md', 'ISSUES.md'}   # as bin/status.py
 SKIP_DIRS = {'bin', 'sections', 'docs'}
 
+MOVED = re.compile(r'\AMoved:[ \t]*(\S+?)(?:[ \t]+at GLP[ \t]+(\S+?))?\.?[ \t]*$', re.M)
+FINDING = re.compile(r'^## (Finding (\d+).*?)[ \t]*$', re.M)
+ANCHOR = re.compile(r'<a id="([^"]+)"></a>')
 
-MOVED = re.compile(r'\AMoved:[ \t]*(\S+)')
+
+def slug(heading):
+    """GitHub's anchor for a heading: lower case, punctuation other than '-' and '_' dropped, spaces to '-'."""
+    return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
+
+
+def findings(text):
+    """[(number, anchor)] of a report's finding headings."""
+    return [(int(m.group(2)), slug(m.group(1))) for m in FINDING.finditer(text)]
 
 
 def stub_target(text):
-    """The report path a stub names, or None where the text is a report: a stub begins "Moved: <path>" and has no
-    finding."""
-    m = MOVED.match(text.lstrip('\ufeff'))
-    if m and not re.search(r'^## Finding \d+', text, re.M):
+    """The report path an alias names, or None where the text is a report: an alias begins "Moved: <path>" and has
+    no finding heading."""
+    text = text.lstrip('﻿')
+    m = MOVED.match(text)
+    if m and not FINDING.search(text):
         return m.group(1).strip('`')
     return None
+
+
+def alias(old, new, commit, report):
+    """The alias page at OLD for the report at NEW (both paths from the audit root), from the report's text."""
+    rel = os.path.relpath(new, os.path.dirname(old) or '.').replace(os.sep, '/')
+    lines = ['Moved: %s at GLP %s.' % (new.replace(os.sep, '/'), commit), '']
+    for n, a in findings(report):
+        lines.append('<a id="%s"></a>Finding %d: [%s#%s](%s#%s)  ' % (a, n, new.replace(os.sep, '/'), a, rel, a))
+    return '\n'.join(lines).rstrip() + '\n'
+
+
+def reports(root):
+    for d, dirs, files in os.walk(root):
+        rel = os.path.relpath(d, root)
+        dirs[:] = sorted(x for x in dirs if not x.startswith('.') and not (rel == '.' and x in SKIP_DIRS))
+        for f in sorted(files):
+            p = os.path.normpath(os.path.join(rel, f))
+            if f.endswith('.md') and p not in SKIP:
+                yield p, open(os.path.join(root, p), encoding='utf-8').read()
+
+
+def stub(old, new, commit, root=ROOT):
+    """Write the alias at OLD for the report at NEW; repoint the aliases that named OLD."""
+    old, new = os.path.normpath(old), os.path.normpath(new)
+    report = open(os.path.join(root, new), encoding='utf-8').read()
+    if stub_target(report) is not None:
+        sys.exit('%s is an alias, not a report' % new)
+    open(os.path.join(root, old), 'w', encoding='utf-8').write(alias(old, new, commit, report))
+    for p, text in reports(root):
+        t = stub_target(text)
+        if p != old and t is not None and os.path.normpath(t) == old:
+            c = MOVED.match(text.lstrip('﻿')).group(2) or commit
+            open(os.path.join(root, p), 'w', encoding='utf-8').write(alias(p, new, c, report))
+            print('%s: alias now names %s' % (p, new.replace(os.sep, '/')))
+    return 0
 
 
 def renames(glp):
@@ -58,48 +119,64 @@ def find(glp, name):
     return None
 
 
-def main(argv, root=ROOT):
-    if len(argv) < 2:
-        sys.exit(__doc__)
-    glp, papers = argv[1], (argv[2] if len(argv) > 2 else None)
+def head(repo):
     try:
-        head = subprocess.run(['git', '-C', glp, 'rev-parse', '--short=8', 'HEAD'],
+        return subprocess.run(['git', '-C', repo, 'rev-parse', '--short=8', 'HEAD'],
                               capture_output=True, text=True).stdout.strip() or '?'
     except OSError:
-        head = '?'
-    names, stale = renames(glp), 0
-    for d, dirs, files in os.walk(root):
-        rel = os.path.relpath(d, root)
-        dirs[:] = sorted(x for x in dirs if not x.startswith('.') and not (rel == '.' and x in SKIP_DIRS))
-        for f in sorted(files):
-            p = os.path.normpath(os.path.join(rel, f))
-            if not f.endswith('.md') or p in SKIP:
-                continue
-            text = open(os.path.join(root, p), encoding='utf-8').read()
-            moved = stub_target(text)
-            if moved is not None:
-                if not os.path.exists(os.path.join(root, moved)):
-                    stale += 1
-                    print('%s: stub to a missing report %s' % (p, moved))
-                continue
-            target = p[:-3]
-            if target.startswith('papers' + os.sep):
-                if not papers:
-                    continue
-                base = papers
-            else:
-                base = glp
-            if os.path.exists(os.path.join(base, target)):
-                continue
-            stale += 1
-            stem, ext = os.path.splitext(os.path.basename(target))
-            guess = None
-            new = names.get(stem.lower())
-            if new and base is glp:
-                here = os.path.join(os.path.dirname(target), new + ext)
-                guess = here if os.path.exists(os.path.join(glp, here)) else find(glp, new + ext)
-            print('%s: gone at GLP %s%s' % (p, head, '; likely now ' + guess if guess else ''))
-    return 1 if stale else 0
+        return '?'
+
+
+def check_alias(root, p, text, target):
+    """The problems of the alias P naming TARGET."""
+    path = os.path.join(root, target)
+    if not os.path.exists(path):
+        return ['%s: alias to a missing report %s' % (p, target)]
+    report = open(path, encoding='utf-8').read()
+    if stub_target(report) is not None:
+        return ['%s: alias to an alias %s (a chain); name the live report' % (p, target)]
+    have = {a for _, a in findings(report)}
+    return ['%s: alias anchor #%s is no finding of %s' % (p, a, target) for a in ANCHOR.findall(text) if a not in have]
+
+
+def main(argv, root=ROOT):
+    if len(argv) == 5 and argv[1] == '--stub':
+        return stub(argv[2], argv[3], argv[4], root)
+    if len(argv) < 2 or argv[1].startswith('-'):
+        sys.exit(__doc__)
+    glp, papers = argv[1], (argv[2] if len(argv) > 2 else None)
+    heads = {glp: ('GLP', head(glp))}
+    if papers:
+        heads[papers] = ('papers', head(papers))
+    names, bad = renames(glp), 0
+    for p, text in reports(root):
+        target = stub_target(text)
+        if target is not None:
+            for line in check_alias(root, p, text, target):
+                bad += 1
+                print(line)
+            continue
+        artifact = p[:-3]
+        if artifact.startswith('papers' + os.sep):
+            if not papers or not os.path.splitext(artifact)[1]:
+                continue                   # unchecked, or a supplement: a paper is a file, with an extension
+            base = papers
+        else:
+            base = glp
+        if os.path.exists(os.path.join(base, artifact)):
+            continue
+        bad += 1
+        stem, ext = os.path.splitext(os.path.basename(artifact))
+        guess, new = None, names.get(stem.lower())
+        if new and base is glp:
+            here = os.path.join(os.path.dirname(artifact), new + ext)
+            guess = here if os.path.exists(os.path.join(glp, here)) else find(glp, new + ext)
+        what, commit = heads[base]
+        if guess:
+            print('%s: renamed at %s %s; now %s' % (p, what, commit, guess))
+        else:
+            print('%s: absent at %s %s; no rename recorded' % (p, what, commit))
+    return 1 if bad else 0
 
 
 if __name__ == '__main__':
