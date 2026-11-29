@@ -18,15 +18,21 @@ papers/Villagers-review-2026-11-28.md) audits no path of the branch papers: it i
 not listed.  (Elsewhere a report may audit a directory, e.g. cascade/Coins.md.)
 
 A moved report leaves at its old path an alias page (CONTRIBUTING.md, "Keep reports at live paths"): its first line
-is "Moved: <new report path> at GLP <commit>.", then one line a finding, holding that finding's old anchor and a
-link to the same finding at the new path, so an old link <old path>#<finding anchor> still lands on the finding.
-An alias has no finding heading, so it is no report.  Each alias must name a live report directly, and each of its
-anchors must be a finding of that report; otherwise it is listed:
+is "Moved: <new report path> at GLP <commit>.", then one line a finding, holding each of that finding's old
+anchors and a link to the same finding at the new path, so an old link <old path>#<finding anchor> still lands on
+the finding.  A finding's anchors are its heading's (GitHub's slug) and the explicit ones, `<a id="cssn-9"></a>`,
+written just above the heading or on it; the link goes to the explicit one where there is one.  An alias has no
+finding heading, so it is no report.  Each alias must name a live report directly, each of its lines must link to
+the finding it names, and each link in the audit's Markdown to <alias>#<fragment> must find that fragment among
+the alias's anchors; otherwise it is listed:
     programs/gsc/GSN.glp.md: alias to a missing report programs/gsc/Groups.glp.md
     programs/gsc/A.glp.md: alias to an alias programs/gsc/B.glp.md (a chain); name the live report
     programs/gsc/GSN.glp.md: alias anchor #finding-3---x is no finding of programs/gsc/Groups.glp.md
+    programs/gsc/GSN.glp.md: alias line of Finding 2 links to #finding-1---x, an anchor of Finding 1
+    ISSUES.md: link programs/gsc/GSN.glp.md#cssn-9 finds no anchor of the alias
 `--stub OLD NEW COMMIT`, run after `git mv OLD NEW`, writes the alias at OLD from the findings of NEW, and points
-every alias that named OLD at NEW instead, so aliases never chain.
+every alias that named OLD at NEW instead, keeping every anchor that alias had, so aliases never chain and an old
+fragment survives any number of moves.
 
 The index and the public files (SKIP) are no reports.  Exit 1 if any report is stale or any alias broken.
 Standard library only.
@@ -40,6 +46,9 @@ SKIP_DIRS = {'bin', 'sections', 'docs'}
 MOVED = re.compile(r'\AMoved:[ \t]*(\S+?)(?:[ \t]+at GLP[ \t]+(\S+?))?\.?[ \t]*$', re.M)
 FINDING = re.compile(r'^## (Finding (\d+).*?)[ \t]*$', re.M)
 ANCHOR = re.compile(r'<a id="([^"]+)"></a>')
+ABOVE = re.compile(r'(?:[ \t]*(?:<a id="[^"]+"></a>[ \t]*)+\n(?:[ \t]*\n)*)+\Z')   # anchor lines just above a heading
+ALIAS_LINE = re.compile(r'^((?:<a id="[^"]+"></a>)+)Finding (\d+): \[[^\]]*\]\([^)#]*#([^)]+)\)', re.M)
+LINK = re.compile(r'\]\(([^)\s#]+\.md)#([^)\s]+)\)')
 
 
 def slug(heading):
@@ -48,8 +57,21 @@ def slug(heading):
 
 
 def findings(text):
-    """[(number, anchor)] of a report's finding headings."""
-    return [(int(m.group(2)), slug(m.group(1))) for m in FINDING.finditer(text)]
+    """[(number, [anchor, ...])] of a report's finding headings: the explicit anchors just above the heading or on
+    it, then the heading's own."""
+    out = []
+    for m in FINDING.finditer(text):
+        before = ABOVE.search(text[:m.start()])
+        explicit = ANCHOR.findall(before.group(0)) if before else []
+        explicit += [a for a in ANCHOR.findall(m.group(1)) if a not in explicit]
+        head = slug(ANCHOR.sub('', m.group(1)))
+        out.append((int(m.group(2)), explicit + [head] if head not in explicit else explicit))
+    return out
+
+
+def alias_lines(text):
+    """[(number, [anchor, ...], linked fragment)] of an alias page's lines."""
+    return [(int(m.group(2)), ANCHOR.findall(m.group(1)), m.group(3)) for m in ALIAS_LINE.finditer(text)]
 
 
 def stub_target(text):
@@ -62,12 +84,19 @@ def stub_target(text):
     return None
 
 
-def alias(old, new, commit, report):
-    """The alias page at OLD for the report at NEW (both paths from the audit root), from the report's text."""
+def alias(old, new, commit, report, kept=()):
+    """The alias page at OLD for the report at NEW (both paths from the audit root), from the report's text; KEPT,
+    the lines of an older alias at OLD, whose anchors are kept beside the report's."""
     rel = os.path.relpath(new, os.path.dirname(old) or '.').replace(os.sep, '/')
     lines = ['Moved: %s at GLP %s.' % (new.replace(os.sep, '/'), commit), '']
-    for n, a in findings(report):
-        lines.append('<a id="%s"></a>Finding %d: [%s#%s](%s#%s)  ' % (a, n, new.replace(os.sep, '/'), a, rel, a))
+    old_anchors = {}
+    for n, anchors, _ in kept:
+        old_anchors.setdefault(n, []).extend(anchors)
+    for n, anchors in findings(report):
+        ids = anchors + [a for a in old_anchors.get(n, []) if a not in anchors]
+        to = anchors[0]
+        lines.append('%sFinding %d: [%s#%s](%s#%s)  ' % (''.join('<a id="%s"></a>' % a for a in ids), n,
+                                                         new.replace(os.sep, '/'), to, rel, to))
     return '\n'.join(lines).rstrip() + '\n'
 
 
@@ -92,7 +121,7 @@ def stub(old, new, commit, root=ROOT):
         t = stub_target(text)
         if p != old and t is not None and os.path.normpath(t) == old:
             c = MOVED.match(text.lstrip('﻿')).group(2) or commit
-            open(os.path.join(root, p), 'w', encoding='utf-8').write(alias(p, new, c, report))
+            open(os.path.join(root, p), 'w', encoding='utf-8').write(alias(p, new, c, report, alias_lines(text)))
             print('%s: alias now names %s' % (p, new.replace(os.sep, '/')))
     return 0
 
@@ -135,8 +164,33 @@ def check_alias(root, p, text, target):
     report = open(path, encoding='utf-8').read()
     if stub_target(report) is not None:
         return ['%s: alias to an alias %s (a chain); name the live report' % (p, target)]
-    have = {a for _, a in findings(report)}
-    return ['%s: alias anchor #%s is no finding of %s' % (p, a, target) for a in ANCHOR.findall(text) if a not in have]
+    of = {a: n for n, anchors in findings(report) for a in anchors}
+    out = []
+    for n, anchors, to in alias_lines(text):
+        if to not in of:
+            out.append('%s: alias anchor #%s is no finding of %s' % (p, to, target))
+        elif of[to] != n:
+            out.append('%s: alias line of Finding %d links to #%s, an anchor of Finding %d' % (p, n, to, of[to]))
+    if len(alias_lines(text)) != len(ANCHOR.findall(text)) and not alias_lines(text):
+        out.append('%s: alias has anchors but no line "Finding N: [..](..#..)"' % p)
+    return out
+
+
+def check_links(root, aliases):
+    """The links of the audit's Markdown to <alias>#<fragment> whose fragment is no anchor of the alias."""
+    ids = {p: set(ANCHOR.findall(t)) for p, t in aliases.items()}
+    out = []
+    for d, dirs, files in os.walk(root):
+        dirs[:] = sorted(x for x in dirs if not x.startswith('.'))
+        for f in sorted(files):
+            if not f.endswith('.md'):
+                continue
+            src = os.path.normpath(os.path.relpath(os.path.join(d, f), root))
+            for m in LINK.finditer(open(os.path.join(d, f), encoding='utf-8').read()):
+                to = os.path.normpath(os.path.join(os.path.dirname(src), m.group(1)))
+                if to in ids and m.group(2) not in ids[to]:
+                    out.append('%s: link %s#%s finds no anchor of the alias' % (src, to.replace(os.sep, '/'), m.group(2)))
+    return out
 
 
 def main(argv, root=ROOT):
@@ -148,10 +202,11 @@ def main(argv, root=ROOT):
     heads = {glp: ('GLP', head(glp))}
     if papers:
         heads[papers] = ('papers', head(papers))
-    names, bad = renames(glp), 0
+    names, bad, aliases = renames(glp), 0, {}
     for p, text in reports(root):
         target = stub_target(text)
         if target is not None:
+            aliases[p] = text
             for line in check_alias(root, p, text, target):
                 bad += 1
                 print(line)
@@ -176,6 +231,9 @@ def main(argv, root=ROOT):
             print('%s: renamed at %s %s; now %s' % (p, what, commit, guess))
         else:
             print('%s: absent at %s %s; no rename recorded' % (p, what, commit))
+    for line in check_links(root, aliases):
+        bad += 1
+        print(line)
     return 1 if bad else 0
 
 

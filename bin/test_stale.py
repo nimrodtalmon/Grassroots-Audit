@@ -2,7 +2,9 @@
 """test_stale.py --- bin/stale.py and bin/status.py on a fixture (PR #27 and its two reviews): the public files and
 supplements are no reports; a moved report's alias keeps each old finding anchor, linked to the same finding at the
 new path, and counts for no report and no finding; an alias must name a live report directly (a missing report, a
-chain or a cycle is listed); a confirmed rename is told apart from a file nothing records.
+chain or a cycle is listed); a confirmed rename is told apart from a file nothing records; an explicit finding
+anchor (<a id="cssn-9"></a>, as papers/CSSN.pdf.md has and ISSUES.md links to) is kept on the alias, a link to an
+alias fragment it lacks is listed, and the fragment survives a second move.
 
     python3 -I bin/test_stale.py      prints "ok N" and exits 0, or names the first failure and exits 1
 Standard library only.
@@ -65,7 +67,7 @@ def main():
         n += 1                             # 1. an old fragment lands on its finding at the new path
         for anchor in (OLD1, OLD2):
             assert '<a id="%s"></a>' % anchor in a and '(Groups.glp.md#%s)' % anchor in a, a
-        assert stale.slug('Finding 1 - Withdraw, unchecked') == OLD1 and {x for _, x in stale.findings(REPORT)} == {OLD1, OLD2}
+        assert stale.slug('Finding 1 - Withdraw, unchecked') == OLD1 and [a for _, x in stale.findings(REPORT) for a in x] == [OLD1, OLD2]
 
         code, out = run(audit, glp, os.path.join(tmp, 'papers'))   # 2. public files, a supplement and a sound alias are not listed
         n += 1
@@ -117,6 +119,33 @@ def main():
         assert code == 1 and 'programs/currencies/GC.glp.md: renamed at GLP' in out \
             and 'now programs/currencies/Coins.glp' in out and 'programs/gsc/Old.glp.md: absent at GLP' in out \
             and 'no rename recorded' in out and 'cascade/Old.md: absent at GLP' in out, out
+
+        for f in ('programs/currencies/GC.glp.md', 'programs/gsc/Old.glp.md', 'cascade/Old.md'):
+            os.remove(os.path.join(audit, f))
+        # 9. explicit finding anchors (the third review, on d3b5fd2: ISSUES.md links papers/CSSN.pdf.md#cssn-9)
+        write(glp, 'programs/cssn/Kids.glp', '')
+        write(audit, 'programs/cssn/Kids.glp.md', REPORT.replace('## Finding 2', '<a id="cssn-2"></a>\n\n## Finding 2'))
+        write(audit, 'ISSUES.md', '| [CSSN #2](programs/cssn/Children.glp.md#cssn-2) |\n')
+        code, out = run(audit, '--stub', 'programs/cssn/Children.glp.md', 'programs/cssn/Kids.glp.md', 'abc12345')
+        n += 1
+        a = read(audit, 'programs/cssn/Children.glp.md')
+        assert '<a id="cssn-2"></a><a id="%s"></a>Finding 2: ' % OLD2 in a and '(Kids.glp.md#cssn-2)' in a, a
+        code, out = run(audit, glp)
+        assert code == 0 and out == '', out
+        write(audit, 'programs/cssn/Children.glp.md', a.replace('<a id="cssn-2"></a>', ''))
+        code, out = run(audit, glp)        #    an alias without it: the issue index's link is listed
+        assert code == 1 and 'ISSUES.md: link programs/cssn/Children.glp.md#cssn-2 finds no anchor of the alias' in out, out
+        write(audit, 'programs/cssn/Children.glp.md', a)
+        # the report moves again with its heading reworded: both old fragments of the first alias are kept
+        write(glp, 'programs/cssn/Kin.glp', '')
+        write(audit, 'programs/cssn/Kin.glp.md', read(audit, 'programs/cssn/Kids.glp.md').replace('a count', 'a count, reworded'))
+        os.remove(os.path.join(audit, 'programs/cssn/Kids.glp.md'))
+        code, out = run(audit, '--stub', 'programs/cssn/Kids.glp.md', 'programs/cssn/Kin.glp.md', 'def67890')
+        a = read(audit, 'programs/cssn/Children.glp.md')
+        assert '<a id="cssn-2"></a>' in a and '<a id="%s"></a>' % OLD2 in a and '(Kin.glp.md#cssn-2)' in a, a
+        code, out = run(audit, glp)
+        assert code == 0 and out == '', out
+        write(audit, 'ISSUES.md', '# not a report\n')
     except AssertionError as e:
         print('FAIL', e)
         return 1
