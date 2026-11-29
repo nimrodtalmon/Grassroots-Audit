@@ -1,0 +1,96 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,array,microtype}
+\usepackage[margin=27mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\edit}[1]{\par\medskip{\large\bfseries #1}\par}
+\newcommand{\kw}[1]{\textit{#1}}
+\newcommand{\guarded}{\mathrel{\text{ guarded by }}}
+\pagestyle{plain}
+\begin{document}
+{\Large\bfseries Grassroots Contracts Calculus (21)}\par
+{\large Clean replacement passages}\par
+28 November 2026
+
+\edit{Abstract: replace the last sentence}
+We checked 106 contracts. For each contract, the implications computed from its full text agreed with those computed by inheritance. We recovered the full text exactly for 66 contracts and the source exactly for 81.
+
+\edit{Section 2.2: first paragraph and Definition 1}
+A contract in Formal English may use defined phrases and citations. Its first line, when present, names the contracts it inherits from.
+
+In Definition 1(1), add after the rule for an act phrase: For an explicit list of effects \(E\), take \(E_f=E\) and \(K_f=\varnothing\).
+
+\edit{Definition 3: the quantifiers}
+An implication has the form \(H\leftarrow B\guarded Q\). Its head \(H\) and body \(B\) are finite conjunctions of agent literals. Its head is nonempty. Its guards \(Q\) are among the agents of its literals.
+
+A variable is local if it occurs only in negated body literals and is the holder of none of them. Each negation binds its local variables existentially. All other variables are universally quantified.
+
+\edit{Definition 7: equality of atoms}
+Two ground atoms are equal if they have the same predicate and equal corresponding arguments.
+
+\edit{Definition 9: induced transactions}
+Let \(h\leftarrow b\guarded Q\) be a ground instance with participants \(P\), and \(c\) a configuration over \(P\). Evaluate the body at each agent \(a\) in \(c_a\) together with \(p(a)\) for each reflexive predicate \(p\). For each \(a\in P\), let \(A_a\) and \(D_a\) be the sets of ground atoms that the head adds and deletes at \(a\), after expansion. The instance induces \(c\to c'\) guarded by \(Q\) if \(b\) holds in \(c\) and, for every \(a\in P\),
+\[
+ A_a\cap c_a=\varnothing,\qquad D_a\subseteq c_a,\qquad
+ c'_a=(c_a\setminus D_a)\cup A_a.
+\]
+The transactions of an implication are those induced by its proper ground instances. The transactions of a contract are those of its implications.
+
+\newpage
+\edit{Definition 12: the two translations}
+Let \(v(s)\) be the agent atom of a fact \(s\). A schema and its implication have the same name and guards. Translate each condition into the body and each effect into the head as follows.
+\begin{center}
+\begin{tabular}{@{}lll@{}}\toprule
+& Formal English & Logic\\ \midrule
+Condition & \(s\) & \(v(s)\)\\
+Condition & not \(s\) & \(\neg v(s)\)\\
+Effect & \(s\) & \(v(s)\)\\
+Effect & no longer \(s\) & \(\neg v(s)\)\\ \bottomrule
+\end{tabular}
+\end{center}
+Read the table from right to left for the schema of an implication. The vocabulary determines the fact of each atom in its image.
+
+\edit{Definitions 2 and 20: proposed rule for inherited variables}
+In Definition 2, before combining schemas: Each negation keeps the variables it binds. Give these variables fresh names of the same types before combining inherited schemas. Keep shared free names. Compare schemas and implications up to consistent renaming of their bound variables.
+
+For Definition 20(5): After renaming and lifting, group the inherited implications by the origin of their schemas. For each origin, add to its base implication the conditions, guards and effects that any parent added. Preserve the local bindings as in Definition 2. Include the resulting implication once.
+
+\edit{Proposition 21: proof with the proposed rule}
+Assume the declarations agree and the inherited copies of each origin have the same base schema after renaming and lifting. Translate the schemas in Definition 2. Renaming changes the corresponding names on both sides. Lifting adds the corresponding argument on both sides. For each origin, Definitions 2 and 20 combine the same conditions, guards and effects and preserve the same local bindings. By Definition 12, each condition adds its literal to the body, each guard adds its agent to the guards, and each effect adds its literal to the head. A citation therefore gives the same augmentation on both sides. Each schema declared in \(T\) adds its implication. These are the implications of \(\lambda(T)\). \(\square\)
+
+\edit{Section 5: after Definition 22}
+Two distinct persons, neither of whom records the other, may take an act of an introductory implication.
+
+\edit{Proposition 24: proposed hypothesis}
+Let \(\mathcal F\) be the operational semantics of a contract. Let \(\sigma\) be a permutation of agents that preserves its types, datatype operations, ground-term equality and computable predicates. Then \(\sigma\) carries the runs of \(\mathcal F(P)\) to the runs of \(\mathcal F(\sigma(P))\).
+
+In the proof, before comparing the two bodies: Since \(\sigma\) preserves equality of ground terms in both directions, an atom belongs to \(c_a\) if and only if its image belongs to \(\sigma(c_a)\).
+
+\newpage
+\edit{Sections 6.1 and 6.2: checks and results}
+For each contract we checked three properties. Commute compares the implications computed from the full text with those computed by inheritance. Return compares the schemas written from the implications with the full text. Recover compares the reconstructed source with the original, using the source implications, citations and first line.
+
+All 106 contracts passed Commute. The other two checks gave the following results.
+\begin{center}
+\begin{tabular}{@{}lrr@{}}\toprule
+& Exact & Equivalent only\\ \midrule
+Return & 66 & 40\\
+Recover & 81 & 25\\ \bottomrule
+\end{tabular}
+\end{center}
+For Return, equivalence means that the schemas have the same implications. For Recover, the sources must also have the same citations and first line. Proposition 14 gives exact Return on its stated domain. Recover uses the source information retained by the implementation. Section 3.1 gives the separate conditions on implications and contracts.
+
+\edit{Section 6.3: the implemented language}
+A negative condition with a locally bound variable tests whether any matching fact holds. Computable atoms express conditions on the environment and on numbers. The implementation treats required consent as a guard for which the interface asks no question. It derives implications for acts taken for wards, for acts on each kind of note, and for voting.
+
+The implementation also permits a role as a guard, clearing a fact for every agent, and counts of notes or agents in primitive atoms. It permits two roles to name one agent, parameters left open, signed terms, and citations that remove a consent or substitute a name. The catalogue checks include these constructs. Sections 2 and 3 define a smaller language.
+
+\edit{Figure 2: caption}
+The abstraction cascade from a grassroots contract to an application. Sections 2 and 3 give steps (1)--(3). For effective local specifications with a computable introduction rule or none, the implementations from (3) to (6) compose under the run conditions of [9, Theorem 6.11]. We built and tested the GLP engine in Dart and the app.
+
+\edit{Appendix A: proof of Lemma 10}
+Let \(e\to e'\) be a transition in the \(P\)-closures of two unguarded transactions. Each participant has a head literal, and every head literal changes its holder's local state. All other agents are stationary. Thus the participants of either transaction are precisely the agents \(a\) with \(e_a\ne e'_a\). Both transactions are the restriction of \(e\to e'\) to these agents. \(\square\)
+
+\end{document}

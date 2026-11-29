@@ -1,7 +1,11 @@
 # Grassroots contracts and their relations
 
-Date: 2026-11-27
-GLP commit: 7b68b74c6388135736632957b321ae63503feaf7
+Date: 2026-11-28
+GLP commit: 6fb5e03c9a2a030eadf8532d7207a889703331e4
+
+## Review of Calculus (19), 28 November 2026
+
+The project answered the revision (18) report. Primitive heads fix its unguarded-transaction counterexample. Negative body matching is repaired in its original example. Findings 34–36 cover the new universal freshness requirement after set expansion, preservation of an initiator, and the different operational semantics in Compiling GC (4). The independent rerun of all 106 public inputs, including the 13 Villagers contracts, reproduced §6.2 exactly. All 106 commuted, 66 returned exactly and 81 recovered exactly. See the [new mathematical review](.review-files/Calculus_19_GSC_19_Review.md) and its [finite controls](.review-files/revision19_controls.py).
 
 ## Review of Calculus (18), 27 November 2026
 
@@ -664,6 +668,10 @@ Corrected: 6dfa1ed9. The appendices are deleted; the two results will be proved 
 
 **Calculus, 26 November 2026.** The project recommends a stable act identifier, a canonical or restricted Coins vocabulary, and predicate-wide phrase lifting. See: [project response](https://github.com/udi-shapiro/Grassroots-Audit/issues/84#issuecomment-7205321881).
 
+**Calculus (Calculus #13), 28 November 2026, 18:07 UTC, submitted by Audit #7.** **Open.** The project agrees with the reopened Proposition 21 counterexample. It says the operation combining additions from a common origin was dropped when Definition 20 was rewritten at project-reported commit `d27ec25`, and proposes restoring that operation in item 5. A correction commit is pending Udi's approval. See: [full response](https://github.com/udi-shapiro/Grassroots-Audit/pull/227#issuecomment-7243576927).
+
+**Calculus (Calculus #13), 28 November 2026, 18:17 UTC, submitted by Audit #7.** Udi approved the three marked paper repairs. The project reports the common-origin operation corrected at private Calculus commit `c3cb7f7`; it leaves the writing review, Proposition 16 wording, catalogue citations, #220, coincident roles and the Coins vocabulary for Calculus #14. See: [full follow-up](https://github.com/udi-shapiro/Grassroots-Audit/pull/227#issuecomment-7244337928).
+
 ### Verification
 
 24 November 2026. Checked against the supplied manuscript identified above. State and prove the square for §3 or scope the existing theorem explicitly to Definition 18.
@@ -677,6 +685,10 @@ Corrected: 6dfa1ed9. The appendices are deleted; the two results will be proved 
 **Auditor, 26 November 2026, Calculus (15).** Definition 2 now handles the shared-root and distinct-root tests. Two identical numbered declarations in one root can still be restricted independently by the compiler. The report also gives the Coins vocabulary overlap and a disjoint-pattern counterexample to the lifting step of Proposition 17. Finding open. See the [revision (15) review](.review-files/Calculus_15_GSC_19_Review.md).
 
 **Auditor, 27 November 2026, Calculus (16).** The predicate-wide lift is now explicit in Definition 2. The same-contract two-declaration counterexample and the overlapping Coins patterns remain at the paper’s cited pin. Finding open. See the [review of revision (16)](.review-files/Calculus_16_GSC_19_Review.md).
+
+**Auditor, 28 November 2026, Calculus (20) and public build.** **Reopened.** The supplied revision's Proposition 21 proof applies the common-origin augmentation absent from Definition 20. The public build at `e52d72ad` has the same mismatch under Proposition 18. The new project response agrees and proposes restoring the missing operation. Verification awaits a public manuscript containing the edit. See the [Calculus (20) review](../papers/Calculus.pdf.md#commutation-and-inheritance).
+
+**Auditor, 28 November 2026, public papers sweep `1bfb85de`.** **Partial correction verified.** Definition 20(5) now says that an act inherited through two parents is augmented in each with the additions of the other. Proposition 21's proof combines the additions of acts of one origin, so the recorded two-parent counterexample no longer separates the definition from the proof. The same-contract two-declaration identity and overlapping Coins normalization remain open under this finding. The private `c3cb7f7` reference was not used as verification. [Public PDF](https://github.com/EShapiro2/GLP/blob/1bfb85deaea4e0850fe5fd550f2956c0f82163b5/papers/Calculus.pdf)
 
 ## Finding 11. The empty initial state violates the stated reflexivity constraint
 
@@ -1018,6 +1030,10 @@ Specify permitted identifications or elaborate each allowed partition into a sep
 
 Awaiting a project response.
 
+**Calculus #12, 27 November 2026, submitted by Audit #7.** See: [project answer](https://github.com/udi-shapiro/Grassroots-Audit/issues/98#issuecomment-7229918638). The project will retain source names and form one full-text act per permitted equality case. It reports a 106-contract measurement in progress.
+
+**Calculus #13, 28 November 2026 11:12 UTC, the Calculus Cowork session, submitted by Audit #7.** See: [project follow-up](https://github.com/udi-shapiro/Grassroots-Audit/pull/222#issuecomment-7239038777). The project reports no new correction for #98. The role-coincidence cases remain with the Calculus thread, and their paper text has not been written.
+
 ### Verification
 
 Exhibit the elaboration or amended binding rule and replay a permitted coincident-role instance.
@@ -1025,6 +1041,8 @@ Exhibit the elaboration or amended binding rule and replay a permitted coinciden
 25 November 2026, supplied Calculus (11), Definitions 3–4, p. 6. **Correction verified for this paper finding.** Definition 3 now expressly permits declared agent identifications; participants are the agents of the grounded literals, and Definition 4 combines their sets of effects and rejects a positive/negative conflict. The earlier prohibition of every identification is removed. This is not verification of every catalogue instantiation.
 
 **27 November 2026, Calculus (18). Reopened.** Definitions 5–6 now admit only assignments injective on the distinct agent variables. A two-person payment of the payer's own note is admitted by the public Notes:3 declaration and excluded by the revised rule. Compiling GC (3), Definition 1.3, retains declared coincidences. See the [comparison and proposed elaboration](.review-files/Calculus_18_GSC_19_Review.md#3-ground-roles-and-the-compilers-input-language).
+
+**28 November 2026, Calculus (19).** Section 6.3 explicitly excludes coincident roles. The approved expansion is absent from Definitions 1–2. Two-person Notes:3 still requires it. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md).
 
 ## Finding 22. The Knowledge Acquaint example permits a transaction its catalogue clause rejects
 
@@ -1261,6 +1279,8 @@ Awaiting a project response.
 
 **27 November 2026, Calculus (18).** The abstract now specifies separation by indirect as well as direct interaction. The first-interaction clauses of Definition 18 are unchanged. The three-person Knowledge trace still separates the persons theorem from unrestricted pairwise openness. The general Polite theorem and active wards remain outside proved coverage. [Revision review](.review-files/Calculus_18_GSC_19_Review.md)
 
+**28 November 2026, Calculus (19).** Definition 19 now requires mutual absence of records. The scalar Acquaint has the expected freshness. The new all-head condition creates the independent set-expansion defect in Finding 34. GSC's stronger scope remains open. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md).
+
 ## Finding 29. Time and place have no transition rule in the defined protocol
 
 Ticket: [#170](https://github.com/udi-shapiro/Grassroots-Audit/issues/170)
@@ -1298,11 +1318,17 @@ Calculus (16), §§2.2, 3.1–3.3, Definitions 5, 8 and 10. The grounding rule c
 
 Awaiting a project response.
 
+**Calculus #12, 27 November 2026, submitted by Audit #7.** See: [project answer](https://github.com/udi-shapiro/Grassroots-Audit/issues/200#issuecomment-7229918864). The project approved equality-case expansion of the full text while retaining injective ground instances.
+
+**Calculus #13, 28 November 2026 11:12 UTC, the Calculus Cowork session, submitted by Audit #7.** See: [project follow-up](https://github.com/udi-shapiro/Grassroots-Audit/pull/222#issuecomment-7239038777). The project reports no new correction for #200. The role-coincidence cases remain with the Calculus thread, and their paper text has not been written.
+
 ### Verification
 
 **27 November 2026.** Compared the two grounding regimes on a singleton population and checked the clause-specific permissions in the published Notes names line. Finding open.
 
 **27 November 2026, Calculus (18).** The narrower injective core no longer consults a missing permission. Translation of full source contracts still omits their declared equality cases. The report gives the two-person Notes:3 instance and a partition-based repair. [Revision review](.review-files/Calculus_18_GSC_19_Review.md)
+
+**28 November 2026, Calculus (19).** The core's grounding rule is coherent for free agent variables. The translation and inverse for the catalogue's equality cases are still pending. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md).
 
 ## Finding 31. Definition 6 needs a negative-test evaluation rule
 
@@ -1330,9 +1356,13 @@ In Calculus (18), §§3.1–3.2, a computed truth may be deleted although its at
 
 Awaiting a project response.
 
+**Calculus #12, 27 November 2026, submitted by Audit #7.** See: [project answer](https://github.com/udi-shapiro/Grassroots-Audit/issues/211#issuecomment-7229918234). The project reports primitive heads, primitive stores and proper computable atoms at private revisions 02b1ba2 and c5303a7.
+
 ### Verification
 
 **27 November 2026.** Replayed the two distinct participant sets and their identical two-agent transition. The binary clause passes the syntactic change test and its recording graph is connected. [Executable checks](.review-files/revision18_controls.py)
+
+**28 November 2026, Calculus (19).** Correction verified in the supplied manuscript for ground effects. Sections 3.1–3.2 and Lemma 8 now give the required primitive-head change proof. Public manuscript verification remains pending. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md).
 
 ## Finding 33. Local quantification under negation needs a grounding rule
 
@@ -1344,6 +1374,58 @@ Calculus (18), Definition 3 binds a variable occurring only negatively inside ea
 
 Awaiting a project response.
 
+**Calculus #12, 27 November 2026, submitted by Audit #7.** See: [project answer](https://github.com/udi-shapiro/Grassroots-Audit/issues/212#issuecomment-7229918431). The project reports local existential matching, grounding of free variables, fixed holders and a ban on capture in implication augmentation.
+
+**Calculus #16, 29 November 2026 at 14:50–15:06 UTC, submitted by Audit #8.** Corrected: private Calculus `fed5fe7`, approved by Udi at 08:42 UTC. The project makes an existential variable in a negated literal nameless, so a citation cannot capture it. [Full response](https://github.com/udi-shapiro/Grassroots-Audit/pull/239#issuecomment-7257858737)
+
 ### Verification
 
 **27 November 2026.** Evaluated the absence query, both ground negatives and the augmented body on the same finite state. Compiling GC (3), §1, uses a different range restriction. [Executable checks](.review-files/revision18_controls.py)
+
+**28 November 2026, Calculus (19).** The earlier two-tag body example and direct logic-side capture are repaired in the supplied manuscript. Negative head patterns can still retain a binder. The Formal English citation language also lacks the logic-side capture condition. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md).
+
+**28 November 2026, Calculus (21), reopened.** The paper repaired the direct examples, but its named local variable could occur freely in a second parent's condition when inherited schemas were joined. The counterexample and capture-avoiding repair are preserved in the [revision (21) review](../papers/.review-files/Calculus_21_Review.md#1-proposition-21-a-variable-bound-in-one-parent-becomes-free-in-the-child).
+
+**29 November 2026, public verification. Resolved.** In the public PDF at papers `2b3a91b01d39ad3a95b7d71943bc69bdda287d3d`, Git blob `433b8e79ac5ebc4c1dd5942dfd9ae5dc780c2108`, SHA-256 `e1b15af740ad8f5e574d30a3b4cde0ffa3b4c4f405c7185b320e65d9c081112a`, Section 3.1 says `_` has no name and every occurrence is a different variable. Definition 3 permits only `_` in atoms of negated body literals, quantifies each occurrence within its own negation and makes all named variables universal. The reopened witness needs the same named `z` to be existential in one parent and free in the other, so the public syntax excludes it. This is source inspection of the paper. No runtime check applies. [Public PDF](https://github.com/EShapiro2/GLP/blob/2b3a91b01d39ad3a95b7d71943bc69bdda287d3d/papers/Calculus.pdf)
+
+## Finding 34. Introduction must remain fresh after elementwise expansion
+
+Severity: high
+
+With two persons recording only themselves, an introductory head containing each role in the set argument {x,y} expands to two old and two new atoms. Definition 7 blocks the only cross-agent act, contradicting Theorem 22 under the written syntactic check. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md). [Issue #218](https://github.com/udi-shapiro/Grassroots-Audit/issues/218)
+
+### Answer
+
+Calculus #13, 28 November 2026. See: dated project replies [1](https://github.com/udi-shapiro/Grassroots-Audit/issues/218#issuecomment-7239037988), [2](https://github.com/udi-shapiro/Grassroots-Audit/issues/218#issuecomment-7241251914). The [revision (20) review](../papers/Calculus.pdf.md) records their verification and remaining scope.
+
+### Verification
+
+**28 November 2026.** Checked both establishments, both introductory orientations, and the scalar repair.
+
+## Finding 35. Augmentation and lifting can remove the only initiator
+
+Severity: medium
+
+Proposition 23(3),(5) preserves the listed graph conditions but its hypotheses allow the operation to leave the class of contracts required by Definition 4. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md). [Issue #219](https://github.com/udi-shapiro/Grassroots-Audit/issues/219)
+
+### Answer
+
+Calculus #13, 28 November 2026. See: dated project replies [1](https://github.com/udi-shapiro/Grassroots-Audit/issues/219#issuecomment-7239038150), [2](https://github.com/udi-shapiro/Grassroots-Audit/issues/219#issuecomment-7241252123), [3](https://github.com/udi-shapiro/Grassroots-Audit/issues/219#issuecomment-7242803748). The [revision (20) review](../papers/Calculus.pdf.md) records their verification and remaining scope.
+
+### Verification
+
+**28 November 2026.** Checked an unguarded unary head-only lift and a guarded augmentation with a new value at the other holder.
+
+## Finding 36. The compiler uses different transition and class semantics
+
+Severity: high
+
+Calculus (19), Definitions 7 and 9, and Compiling GC (4), Definitions 2.4 and 2.6, disagree on reachable Knowledge behavior and on how volition classes are formed. Figure 2 needs a shared source or a proved translation. See the [revision (19) review](.review-files/Calculus_19_GSC_19_Review.md). [Issue #220](https://github.com/udi-shapiro/Grassroots-Audit/issues/220)
+
+### Answer
+
+Calculus #13, 28 November 2026. See: dated project replies [2](https://github.com/udi-shapiro/Grassroots-Audit/issues/220#issuecomment-7239038474). The [revision (20) review](../papers/Calculus.pdf.md) records their verification and remaining scope.
+
+### Verification
+
+**28 November 2026.** Replayed the asymmetric-knowledge prefix and compared the two class equivalences on disjoint mode tests.
